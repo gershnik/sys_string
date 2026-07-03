@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [3.14] - 2026-07-02
+
 ### Added
 - The library now can be used with GCC on macOS
 
@@ -475,3 +477,4 @@ This is a major release with some breaking changes
 [3.11]: https://github.com/gershnik/sys_string/releases/v3.11
 [3.12]: https://github.com/gershnik/sys_string/releases/v3.12
 [3.13]: https://github.com/gershnik/sys_string/releases/v3.13
+[3.14]: https://github.com/gershnik/sys_string/releases/v3.14

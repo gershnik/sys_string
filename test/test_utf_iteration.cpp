@@ -255,6 +255,7 @@ TEST_CASE( "UTF8 Iteration on UTF8 sequence" ) {
     check_iteration<from, to>("ह"s, "ह"sv); //3-byte
     check_iteration<from, to>("𐍈"sv, "𐍈"s); //4-byte
     check_iteration<from, to>("🤢"sv, "🤢"s); //out of bmp in surrogate range
+    check_iteration<from, to>(u8"\U000E0061"sv, u8"\U000E0061"s);
     
     //1  Some correct UTF-8 text
     check_iteration<from, to>("a水𐀀𝄞bcå®®", "a水𐀀𝄞bcå®®");

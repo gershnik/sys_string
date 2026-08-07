@@ -326,7 +326,7 @@ namespace sysstr
         static constexpr uint8_t state_reject = 12;
         
         static constexpr const uint8_t s_state_table[] = {
-        // The first part of the table maps bytes to character classes that
+        // The first part of the table maps bytes to character classes
         // to reduce the size of the transition table and create bitmasks.
              0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
              0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -338,7 +338,7 @@ namespace sysstr
             10,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3, 11,6,6,6,5,8,8,8,8,8,8,8,8,8,8,8,
             
         // The second part is a transition table that maps a combination
-        // of a state of the automaton and a character class to a state.
+        // of a state of the automation and a character class to a state.
         //   0  1  2  3  4  5  6  7  8  9 10 11
              0,24,12,12,12,12,12,24,12,24,12,12,
              0,24,12,12,12,12,12,24,12,24,12,12, //we don't get stuck in error state

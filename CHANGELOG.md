@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [3.15] - 2026-08-10
+
 ### Fixed
 - Bug in reverse UTF-8 iteration for some rarely used characters (namely 
   U+E0000–U+E007F: Language Tags, U+E0100–U+E01EF: Variation Selectors and U+F0000–U+FFFFD Private Use characters).
@@ -482,3 +484,4 @@ This is a major release with some breaking changes
 [3.12]: https://github.com/gershnik/sys_string/releases/v3.12
 [3.13]: https://github.com/gershnik/sys_string/releases/v3.13
 [3.14]: https://github.com/gershnik/sys_string/releases/v3.14
+[3.15]: https://github.com/gershnik/sys_string/releases/v3.15

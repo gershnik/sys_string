@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Fixed
+- Bug in reverse UTF-8 iteration for some rarely used characters (namely 
+  U+E0000–U+E007F: Language Tags, U+E0100–U+E01EF: Variation Selectors and U+F0000–U+FFFFD Private Use characters).
+
 ## [3.14] - 2026-07-02
 
 ### Added

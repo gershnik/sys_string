@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [3.16] - 2026-12-01
+
 ### Added
 - Support for Unicode 18
 
@@ -493,3 +495,4 @@ This is a major release with some breaking changes
 [3.13]: https://github.com/gershnik/sys_string/releases/v3.13
 [3.14]: https://github.com/gershnik/sys_string/releases/v3.14
 [3.15]: https://github.com/gershnik/sys_string/releases/v3.15
+[3.16]: https://github.com/gershnik/sys_string/releases/v3.16

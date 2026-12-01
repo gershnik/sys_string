@@ -20,7 +20,7 @@ class case_builder:
         self.__mapped_data = []
         self.__builder = trie_builder()
         self.__cased_data_len = 0
-        self.index_mask = 0x0FFF
+        self.index_mask = 0x1FFF
 
     def set_uppercase(self, c: int, val: list[int]):
         info = self.__info_map.setdefault(c, case_builder.__char_info())

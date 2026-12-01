@@ -352,6 +352,8 @@ foreach(LIB_SUFFIX ${LIB_TYPES})
         test_grapheme.cpp
         test_grapheme_data.h
         test_grapheme_data_15.h
+        test_grapheme_data_16.h
+        test_grapheme_data_17.h
         test_normalization.cpp
         test_normalization_data.h
         test_generic.cpp

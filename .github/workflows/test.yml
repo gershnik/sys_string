@@ -32,9 +32,9 @@ jobs:
           import os
 
           macos_map = {
-            "15.4": 'macos-14',
             "16.4": 'macos-15',
-            "26.3": 'macos-26',
+            "26.6": 'macos-26',
+            "27.2": 'xcode-27',
           }
 
           win_platforms = ["x64", "Win32"]
@@ -55,12 +55,12 @@ jobs:
             14: 'ubuntu-22.04',
             15: 'ubuntu-22.04',
             16: 'ubuntu-22.04',
-            17: 'ubuntu-latest', 
-            18: 'ubuntu-latest', 
-            19: 'ubuntu-latest', 
-            20: 'ubuntu-latest',
-            21: 'ubuntu-latest',
-            22: 'ubuntu-latest'
+            17: 'ubuntu-24.04', 
+            18: 'ubuntu-24.04', 
+            19: 'ubuntu-24.04', 
+            20: 'ubuntu-24.04',
+            21: 'ubuntu-26.04',
+            22: 'ubuntu-26.04'
           }
           emscripten_versions = [
             '4.0.23',
@@ -118,7 +118,7 @@ jobs:
     
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: System Setup
       shell: bash
@@ -167,7 +167,7 @@ jobs:
           # echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/icu_root/lib" >> $GITHUB_ENV
         fi
 
-        if [[ '${{ matrix.os }}' == macos-* ]]; then
+        if [[ '${{ matrix.os }}' == macos-* || '${{ matrix.os }}' == xcode-* ]]; then
           brew install icu4c
           
           if [[ '${{ matrix.compiler }}' == 'gcc' ]]; then
@@ -237,7 +237,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install pre-requisites
       run: |
@@ -264,7 +264,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install pre-requisites
       run: |
@@ -297,7 +297,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup
       run: |
@@ -334,7 +334,7 @@ jobs:
     
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Enable KVM
       run: |
@@ -343,7 +343,7 @@ jobs:
         sudo udevadm trigger --name-match=kvm
 
     - name: AVD cache
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       id: avd-cache
       with:
         path: |
@@ -396,7 +396,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install pre-requisites
       run: |
@@ -425,20 +425,20 @@ jobs:
       run: ctest --test-dir out -C MinSizeRel --output-on-failure -VV 
     
   pythons:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         python-version: [
-          "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.13t", "3.14",
+          "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.15t",
           "pypy-3.9", "pypy-3.10", "pypy-3.11"
         ]
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       id: setup-python
       with:
         python-version: ${{matrix.python-version}}

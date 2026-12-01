@@ -38,6 +38,7 @@ if (PROJECT_IS_TOP_LEVEL)
             ${CMAKE_CURRENT_LIST_DIR}/test/test_grapheme_data.h
             ${CMAKE_CURRENT_LIST_DIR}/test/test_grapheme_data_15.h
             ${CMAKE_CURRENT_LIST_DIR}/test/test_grapheme_data_16.h
+            ${CMAKE_CURRENT_LIST_DIR}/test/test_grapheme_data_17.h
             ${CMAKE_CURRENT_LIST_DIR}/test/test_normalization_data.h
         )
 

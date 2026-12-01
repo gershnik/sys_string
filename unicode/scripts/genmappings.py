@@ -22,6 +22,7 @@ parser.add_argument('hfile')
 parser.add_argument('test_grapheme_data_h')
 parser.add_argument('test_grapheme_data_15_h')
 parser.add_argument('test_grapheme_data_16_h')
+parser.add_argument('test_grapheme_data_17_h')
 parser.add_argument('test_normalization_data_h')
 
 args = parser.parse_args()
@@ -32,6 +33,7 @@ test_grapheme_files = (
     Path(args.test_grapheme_data_h),
     Path(args.test_grapheme_data_15_h),
     Path(args.test_grapheme_data_16_h),
+    Path(args.test_grapheme_data_17_h),
 )
 test_norm_files = (
     Path(args.test_normalization_data_h),
@@ -282,6 +284,7 @@ def make_normalization_tests(tests):
     return ret
 
 def main():
+    unicode_ver = (datadir / 'VERSION.txt').read_text(encoding='utf-8').strip().split('.')
     read_ucd_file(datadir/'UnicodeData.txt', parse_unicode_data)
     read_ucd_file(datadir/'CaseFolding.txt', parse_case_folding)
     read_ucd_file(datadir/'SpecialCasing.txt', parse_special_casing)
@@ -294,6 +297,7 @@ def main():
     read_ucd_file(datadir/'GraphemeBreakTest.txt', lambda line: parse_grapheme_tests(test_grapheme_cases[0], line))
     read_ucd_file(datadir/'GraphemeBreakTest-15.txt', lambda line: parse_grapheme_tests(test_grapheme_cases[1], line))
     read_ucd_file(datadir/'GraphemeBreakTest-16.txt', lambda line: parse_grapheme_tests(test_grapheme_cases[2], line))
+    read_ucd_file(datadir/'GraphemeBreakTest-17.txt', lambda line: parse_grapheme_tests(test_grapheme_cases[3], line))
     read_ucd_file(datadir/'NormalizationTest.txt', lambda line: parse_normalization_tests(test_norm_cases[0], line))
 
 
@@ -325,6 +329,9 @@ def main():
 
 namespace sysstr::util::unicode 
 {{
+    constexpr unsigned major_unicode_version() noexcept
+        {{ return {unicode_ver[0]}; }}
+    
     {indent_insert(whitespaces.print_header('is_whitespace'), 4)}
 
     {indent_insert(case_info_builder.print_header(), 4)}

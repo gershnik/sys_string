@@ -175,10 +175,15 @@ TEST_CASE("boundary") {
 TEST_CASE("generated") {
 
 #if SYS_STRING_USE_ICU 
-    #if U_ICU_VERSION_MAJOR_NUM < 76
+    #if U_ICU_VERSION_MAJOR_NUM < 72
+        MESSAGE("Skipping Unicode data grapheme tests, ICU version too old");
+        CHECK(true);
+    #elif U_ICU_VERSION_MAJOR_NUM < 76
         #include "test_grapheme_data_15.h"
     #elif U_ICU_VERSION_MAJOR_NUM < 78
         #include "test_grapheme_data_16.h"
+    #elif U_ICU_VERSION_MAJOR_NUM < 79
+        #include "test_grapheme_data_17.h"
     #else
         #include "test_grapheme_data.h"
     #endif

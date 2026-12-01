@@ -569,12 +569,15 @@ namespace sysstr
 
                 case state::extended_picto_has_zwj:
 
-                    next_state = state::none;
-                
                     if (current_basic_props == table::extended_pictographic)
+                    {
+                        //this pictograph can itself start another ExtPict Extend* ZWJ × ExtPict link
+                        next_state = state::extended_picto_start;
                         break;
-                    
+                    }
+
                     current_state = state::none;
+                    next_state = state::none;
                     goto main_case;
             }
 

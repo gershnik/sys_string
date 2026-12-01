@@ -172,6 +172,25 @@ TEST_CASE("boundary") {
     check_graphemes(std::u32string_view(U"\0\0", 2), {std::u32string(U"\0", 1), std::u32string(U"\0", 1)}, FILINE);
 }
 
+TEST_CASE("regressions") {
+
+    //GB11 chains of more than 2 pictographs used to be split in forward iteration
+    //(Unicode test data only contains chains of 2)
+
+    //man ZWJ woman ZWJ girl
+    check_graphemes(U"\U0001F468\u200D\U0001F469\u200D\U0001F467",
+                    {U"\U0001F468\u200D\U0001F469\u200D\U0001F467"}, FILINE);
+    //family: man ZWJ woman ZWJ girl ZWJ boy
+    check_graphemes(U"\U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466",
+                    {U"\U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466"}, FILINE);
+    //with surrounding text and skin tone modifiers (Extend) inside the chain
+    check_graphemes(U"a\U0001F469\U0001F3FD\u200D\U0001F91D\u200D\U0001F468\U0001F3FBb",
+                    {U"a", U"\U0001F469\U0001F3FD\u200D\U0001F91D\u200D\U0001F468\U0001F3FB", U"b"}, FILINE);
+    //two separate chains back to back
+    check_graphemes(U"\U0001F468\u200D\U0001F469\u200D\U0001F467\U0001F468\u200D\U0001F469\u200D\U0001F466",
+                    {U"\U0001F468\u200D\U0001F469\u200D\U0001F467", U"\U0001F468\u200D\U0001F469\u200D\U0001F466"}, FILINE);
+}
+
 TEST_CASE("generated") {
 
 #if SYS_STRING_USE_ICU 

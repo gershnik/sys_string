@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 - ICE and warnings on MSVC 18.12
 - Incorrect handling of Hangul U+11A7 in NFC normalization
+- Incorrect splitting of emoji ZWJ sequences of more than 2 pictographs (e.g. family emoji) in forward grapheme iteration
 
 ## [3.15] - 2026-08-10
 

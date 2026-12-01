@@ -603,7 +603,7 @@ namespace sysstr
         };
 
         static constexpr uint16_t s_state_offset = 10;
-        static constexpr uint16_t s_state_mask = 0b000'0110'0000'0000;
+        static constexpr uint16_t s_state_mask = 0b0000'1100'0000'0000;
 
 
         static constexpr uint16_t pack(table::value props, special sp, state st)

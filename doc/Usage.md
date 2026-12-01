@@ -393,7 +393,7 @@ The "values" returned from `grapheme_view` are `std::ranges::subrange`s of the u
 To put it all in context, here is how you can iterate over all graphemes in a `sys_string`.
 
 ```cpp
-sys_string str = S("क्त्य");  //6 Unicode codepoints but one grapheme!
+sys_string str = S("क्त्य");  //5 Unicode codepoints but one grapheme!
 sys_string::char_access access(str);
 for (auto grapheme_range: graphemes(access)) {
     //grapheme_range is a subrange of sys_string::char_access::iterator

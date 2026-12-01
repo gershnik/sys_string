@@ -113,6 +113,18 @@ TEST_CASE("basics") {
     check_nfc(U"Ω", U"Ω");
 }
 
+TEST_CASE("regressions") {
+
+    //U+11A7 is TBase itself, not a valid trailing consonant, so it must not compose
+    //(it used to be silently dropped)
+    check_nfc(U"\uAC00\u11A7", U"\uAC00\u11A7");
+    check_nfc(U"\u1100\u1161\u11A7", U"\uAC00\u11A7");
+    check_nfd(U"\uAC00\u11A7", U"\u1100\u1161\u11A7");
+    //first valid trailing consonant still composes
+    check_nfc(U"\u1100\u1161\u11A8", U"\uAC01");
+    check_nfc(U"\uAC00\u11A8", U"\uAC01");
+}
+
 TEST_CASE("generated") {
 
     #include "test_normalization_data.h"

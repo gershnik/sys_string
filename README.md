@@ -87,7 +87,7 @@ Another way to look at it is that `sys_string_t` sometimes trades micro-benchmar
 ### Unicode tables
 
 Some `sys_string` Unicode operations, such as case conversions, case-insensitive comparisons, and grapheme cluster iteration, require the use of Unicode lookup
-tables. Currently, the size of the tables is ~80kB, if you use all of these features. It will be less if you only use some of them and zero if you use none.  
+tables. Currently, the size of the tables is ~81kB, if you use all of these features. It will be less if you only use some of them and zero if you use none.  
 
 If your application already contains ICU, it is possible to use it instead for these features. This will save around 100kB in the final executable (data and supporting code, again if using all of the features). On the other hand, using ICU makes these operations somewhat slower. 
 

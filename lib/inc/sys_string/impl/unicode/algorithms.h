@@ -311,6 +311,22 @@ namespace sysstr
             { return table::value(props & table::basic_mask); }
         static constexpr table::value in_cb_props(table::value  props)
             { return table::value(props & table::in_cb_mask); }
+
+        //Which form of GB9c to apply
+        enum class gb9c_rules
+        {
+            //Unicode 13 - 17: LinkingConsonant [Extend|Linker]* Linker [Extend|Linker]* × LinkingConsonant
+            //(GB9c was only introduced in 15.1. Before that there is no InCB data so the rule never fires)
+            v13,
+            //Unicode 18+: Linker Extend* × LinkingConsonant
+            v18
+        };
+
+        //For built-in data this folds to a constant. For ICU it is a memoized runtime check
+        //so callers should query it once per break search rather than per character
+        SYS_STRING_FORCE_INLINE
+        static bool use_v18_gb9c()
+            { return util::unicode::major_unicode_version() >= 18; }
     };
 
     class grapheme_cluster_break_finder : private grapheme_cluster_break_common
@@ -327,15 +343,19 @@ namespace sysstr
         };
 
         static constexpr uint16_t s_state_offset = 10;
-        static constexpr uint16_t s_state_mask = 0b000'1110'0000'0000;
+        static constexpr uint16_t s_state_mask = 0b0001'1100'0000'0000;
+
+        //GB9c v18 only: the text so far ends with Linker InCB_Extend*
+        //This is tracked independently of state since it can overlap with GB11 sequences
+        static constexpr uint16_t s_linker_ctx_flag = 0b000'0010'0000'0000;
 
 
         static constexpr uint16_t pack(table::value props, special sp, state st)
             { return props | uint16_t(sp) | (uint16_t(st) << s_state_offset); }
 
         template<std::forward_iterator It, std::sentinel_for<It> EndIt>
-        using reader = util::utf32_stream<It, EndIt, util::iter_direction::forward>; 
-        
+        using reader = util::utf32_stream<It, EndIt, util::iter_direction::forward>;
+
 
         uint16_t m_data;
 
@@ -351,11 +371,16 @@ namespace sysstr
             }
 
             reader<It, EndIt> src{it, end};
-            this->init(src.read());
-            for (it = src.next; !src.eof(); it = src.next)
+            auto first = src.read();
+            if (use_v18_gb9c())
             {
-                if (this->next(src.read()))
-                    break;
+                this->init<gb9c_rules::v18>(first);
+                this->find_break<gb9c_rules::v18>(it, src);
+            }
+            else
+            {
+                this->init<gb9c_rules::v13>(first);
+                this->find_break<gb9c_rules::v13>(it, src);
             }
         }
 
@@ -368,33 +393,51 @@ namespace sysstr
 
             reader<It, EndIt> src{it, end};
             src.read();
-            for (it = src.next; !src.eof(); it = src.next)
-            {
-                if (this->next(src.read()))
-                    break;
-            }
+            if (use_v18_gb9c())
+                this->find_break<gb9c_rules::v18>(it, src);
+            else
+                this->find_break<gb9c_rules::v13>(it, src);
         }
 
     private:
 
+        template<gb9c_rules Rules, std::forward_iterator It, std::sentinel_for<It> EndIt>
+        void find_break(It & it, reader<It, EndIt> & src)
+        {
+            for (it = src.next; !src.eof(); it = src.next)
+            {
+                if (this->next<Rules>(src.read()))
+                    break;
+            }
+        }
+
+        template<gb9c_rules Rules>
         void init(char32_t first)
         {
             auto props = table::get(first);
             auto sp = get_special(first);
             state st = (basic_props(props) == table::regional_indicator ? state::after_ri_indicator : (
-                        in_cb_props(props) == table::in_cb_consonant ? state::conjunct_cluster_start : (
+                        Rules == gb9c_rules::v13 &&
+                            in_cb_props(props) == table::in_cb_consonant ? state::conjunct_cluster_start : (
                         basic_props(props) == table::extended_pictographic ? state::extended_picto_start :
                         state::none)));
             m_data = pack(props, sp, st);
+            if constexpr (Rules == gb9c_rules::v18)
+            {
+                if (in_cb_props(props) == table::in_cb_linker)
+                    m_data |= s_linker_ctx_flag;
+            }
         }
 
+        template<gb9c_rules Rules>
         bool next(char32_t c)
         {
             auto current_props = table::get(c);
             auto current_basic_props = basic_props(current_props);
             auto current_in_cb_props = in_cb_props(current_props);
             auto current_special = get_special(c);
-            auto current_state = state(m_data >> s_state_offset);
+            auto current_state = state((m_data & s_state_mask) >> s_state_offset);
+            bool linker_ctx = (Rules == gb9c_rules::v18) && (m_data & s_linker_ctx_flag);
 
             bool ret = false;
             state next_state = current_state;
@@ -413,7 +456,8 @@ namespace sysstr
                         if (current_state == state::after_ri_indicator)
                             break;
                     }
-                    else if (current_in_cb_props == table::in_cb_consonant) //GB9c start
+                    else if (Rules == gb9c_rules::v13 &&
+                             current_in_cb_props == table::in_cb_consonant) //GB9c start
                     {
                         next_state = state::conjunct_cluster_start;
                     }
@@ -477,11 +521,14 @@ namespace sysstr
                         prev_basic_props == table::prepend)            //GB9b
                         break;
 
-                    
+                    //GB9c (v18)
+                    if (linker_ctx && current_in_cb_props == table::in_cb_consonant)
+                        break;
+
                     //GB999
                     ret = true;
                     break;
-                
+
                 }
                 case state::conjunct_cluster_has_linker:
                     
@@ -522,16 +569,25 @@ namespace sysstr
 
                 case state::extended_picto_has_zwj:
 
-                    next_state = state::none;
-                
                     if (current_basic_props == table::extended_pictographic)
+                    {
+                        //this pictograph can itself start another ExtPict Extend* ZWJ × ExtPict link
+                        next_state = state::extended_picto_start;
                         break;
-                    
+                    }
+
                     current_state = state::none;
+                    next_state = state::none;
                     goto main_case;
             }
 
             m_data = pack(current_props, current_special, next_state);
+            if constexpr (Rules == gb9c_rules::v18)
+            {
+                if (current_in_cb_props == table::in_cb_linker ||
+                    (linker_ctx && current_in_cb_props == table::in_cb_extend))
+                    m_data |= s_linker_ctx_flag;
+            }
             return ret;
         }
     };
@@ -575,7 +631,7 @@ namespace sysstr
             auto current_props = table::get(c);
             auto current_special = get_special(c);
             m_data = pack(current_props, current_special, state::none);
-            find_break(it, src);
+            dispatch_find_break(it, src);
         }
 
         template<std::forward_iterator It, std::sentinel_for<It> EndIt>
@@ -587,22 +643,31 @@ namespace sysstr
 
             reader<It, EndIt> src{it, end};
             src.read();
-            find_break(it, src);
+            dispatch_find_break(it, src);
         }
-        
+
     private:
 
         template<std::forward_iterator It, std::sentinel_for<It> EndIt>
+        void dispatch_find_break(It & it, reader<It, EndIt> & src)
+        {
+            if (use_v18_gb9c())
+                this->find_break<gb9c_rules::v18>(it, src);
+            else
+                this->find_break<gb9c_rules::v13>(it, src);
+        }
+
+        template<gb9c_rules Rules, std::forward_iterator It, std::sentinel_for<It> EndIt>
         void find_break(It & it, reader<It, EndIt> & src)
         {
             for (it = src.next; !src.eof(); it = src.next)
             {
-                if (this->find_break(src))
+                if (this->find_break<Rules>(src))
                     break;
             }
         }
 
-        template<std::forward_iterator It, std::sentinel_for<It> EndIt>
+        template<gb9c_rules Rules, std::forward_iterator It, std::sentinel_for<It> EndIt>
         bool find_break(reader<It, EndIt> & src)
         {
             auto c = src.read();
@@ -681,35 +746,63 @@ namespace sysstr
                         return false;
                     }
 
-                    //GB9c start
-                    if (prev_in_cb_props == table::in_cb_consonant &&
-                            (current_in_cb_props == table::in_cb_extend ||
-                             current_in_cb_props == table::in_cb_linker))
+                    if constexpr (Rules == gb9c_rules::v13)
                     {
-                        reader<It, EndIt> test_reader(src);
-                        bool has_linker = (current_in_cb_props == table::in_cb_linker);
-                        while(!test_reader.eof())
+                        //GB9c start
+                        if (prev_in_cb_props == table::in_cb_consonant &&
+                                (current_in_cb_props == table::in_cb_extend ||
+                                current_in_cb_props == table::in_cb_linker))
                         {
-                            auto test_c = test_reader.read();
-                            auto test_props = table::get(test_c);
-                            auto test_in_cb_props = in_cb_props(test_props);
-                            if (test_in_cb_props == table::in_cb_extend)
-                                continue;
-                            if (test_in_cb_props == table::in_cb_linker)
+                            reader<It, EndIt> test_reader(src);
+                            bool has_linker = (current_in_cb_props == table::in_cb_linker);
+                            while(!test_reader.eof())
                             {
-                                has_linker = true;
-                                continue;
+                                auto test_c = test_reader.read();
+                                auto test_props = table::get(test_c);
+                                auto test_in_cb_props = in_cb_props(test_props);
+                                if (test_in_cb_props == table::in_cb_extend)
+                                    continue;
+                                if (test_in_cb_props == table::in_cb_linker)
+                                {
+                                    has_linker = true;
+                                    continue;
+                                }
+                                if (test_in_cb_props == table::in_cb_consonant && has_linker)
+                                {
+                                    src.next = test_reader.next;
+                                    m_data = pack(test_props, get_special(test_c), state::none);
+                                    return false;
+                                }
+                                break;
                             }
-                            if (test_in_cb_props == table::in_cb_consonant && has_linker)
+                            m_data = pack(current_props, current_special, state::none);
+                            return true;
+                        }
+                    }
+                    else
+                    {
+                        //GB9c: Linker InCB_Extend* × Consonant
+                        if (prev_in_cb_props == table::in_cb_consonant)
+                        {
+                            bool linked = (current_in_cb_props == table::in_cb_linker);
+                            if (!linked && current_in_cb_props == table::in_cb_extend)
                             {
-                                src.next = test_reader.next;
-                                m_data = pack(test_props, get_special(test_c), state::none);
+                                reader<It, EndIt> test_reader(src);
+                                while(!test_reader.eof())
+                                {
+                                    auto test_in_cb_props = in_cb_props(table::get(test_reader.read()));
+                                    if (test_in_cb_props == table::in_cb_extend)
+                                        continue;
+                                    linked = (test_in_cb_props == table::in_cb_linker);
+                                    break;
+                                }
+                            }
+                            if (linked)
+                            {
+                                m_data = pack(current_props, current_special, state::none);
                                 return false;
                             }
-                            break;
                         }
-                        m_data = pack(current_props, current_special, state::none);
-                        return true;
                     }
 
                     //GB11 start
@@ -1213,7 +1306,7 @@ namespace sysstr
                     return true;
 
                 char32_t third = *next;
-                if (third < TBase || third >= TBase + TCount)
+                if (third <= TBase || third >= TBase + TCount)
                     return true;
 
                 int TIndex = third - TBase;

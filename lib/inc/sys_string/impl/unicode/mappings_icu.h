@@ -203,6 +203,16 @@ namespace sysstr::util::unicode
         static inline std::atomic<const USet *> m_set{nullptr};
     };
 
+    inline unsigned major_unicode_version() noexcept
+    { 
+        static unsigned res = [] {
+            UVersionInfo info;
+            u_getUnicodeVersion(info);
+            return info[0];
+        }();
+        return res;
+    }
+
     struct is_whitespace 
     {
         static bool test(char32_t c) noexcept

@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Added
+- Support for Unicode 18
+
+### Fixed
+- ICE and warnings on MSVC 18.12
+- Incorrect handling of Hangul U+11A7 in NFC normalization
+
 ## [3.15] - 2026-08-10
 
 ### Fixed
